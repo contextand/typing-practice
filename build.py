@@ -1765,7 +1765,8 @@ const QUOTES = {quotes_json};
 const quotesBook = {{
   title: '발췌의 발췌',
   author: '한 번 더 발췌한 문장들, 출처 정리 못함 ㅈㅅ',
-  genre: '', publisher: ''
+  genre: '', publisher: '',
+  passages: QUOTES
 }};
 QUOTES.forEach(text => ALL.push({{ text, book: quotesBook }}));
 let PLACEHOLDER = QUOTES[Math.floor(Math.random() * QUOTES.length)];

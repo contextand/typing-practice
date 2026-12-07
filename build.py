@@ -24,8 +24,7 @@ def fetch_books_from_sanity():
 
 
 def fetch_quotes_from_sanity():
-    groups = sanity_query('*[_type=="quote"]{quotes}')
-    return [text for group in groups for text in group.get("quotes", [])]
+    return sanity_query('*[_type=="quote"]{name,quotes}|order(name asc)')
 
 
 BOOK_PAGE_TEMPLATE = """<!DOCTYPE html>
@@ -327,7 +326,9 @@ def main():
     print(f"Total passages: {total_passages}")
 
     # Load quotes
-    quotes_json = json.dumps(fetch_quotes_from_sanity(), ensure_ascii=False)
+    quote_groups = fetch_quotes_from_sanity()
+    quotes_flat = [text for g in quote_groups for text in g.get("quotes", [])]
+    quotes_json = json.dumps(quotes_flat, ensure_ascii=False)
 
     # Generate HTML
     data_json = json.dumps(books, ensure_ascii=False)
@@ -1933,7 +1934,12 @@ pcFontLock.classList.add('locked');
         f.write(html)
     print(f"Generated index.html")
 
-    write_book_page(books, base_dir)
+    quote_books = [
+        {"title": g.get("name", ""), "passages": g.get("quotes", [])}
+        for g in quote_groups
+        if g.get("quotes")
+    ]
+    write_book_page(books + quote_books, base_dir)
 
 
 if __name__ == "__main__":

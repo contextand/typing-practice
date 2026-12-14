@@ -670,7 +670,7 @@ def main():
   .m-panel .passage-text + .passage-text {{ margin-top: 64px; }}
 
   @media (max-width: 1000px) {{
-    .passage-text {{ font-size: 18px; line-height: 1.8; color: #444; font-weight: 500; }}
+    .passage-text {{ font-size: 18px; line-height: 1.8; color: #222; font-weight: 500; }}
     .type-page {{ display: none !important; }}
   }}
 

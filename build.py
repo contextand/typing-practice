@@ -597,25 +597,76 @@ def main():
 
   /* ── MOBILE LAYOUT ──────────────────────────────── */
   .mobile-layout {{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
     padding: 32px 20px;
     user-select: none;
-    overflow: hidden;
     background: #fff;
   }}
 
-  .mobile-card {{
-    width: 100%;
+  .m-item {{
     max-width: 480px;
-    border: none;
+    margin: 0 auto 48px;
     padding: 20px;
-    box-sizing: border-box;
-    background: #fff;
-    will-change: transform;
+    touch-action: pan-y;
   }}
+
+  .m-item .mobile-card-footer {{ position: relative; padding-right: 40px; }}
+
+  .m-open {{
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }}
+
+  /* 책 전체 발췌를 보여주는 사이드 패널 (왼쪽에서 들어옴) */
+  .m-overlay {{
+    position: fixed;
+    inset: 0;
+    background: #444444;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    touch-action: none;
+    z-index: 100;
+  }}
+
+  .m-panel {{
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 95%;
+    max-width: 480px;
+    background: #fff;
+    overflow-y: auto;
+    padding: 40px 24px;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.25,0.46,0.45,0.94);
+    touch-action: pan-y;
+    user-select: none;
+    z-index: 101;
+  }}
+
+  .m-panel::-webkit-scrollbar {{ width: 2px; }}
+  .m-panel::-webkit-scrollbar-thumb {{ background: rgba(0,0,0,0.25); }}
+  @supports not selector(::-webkit-scrollbar) {{
+    .m-panel {{ scrollbar-width: thin; }}
+  }}
+
+  body.m-panel-open {{ overflow: hidden; }}
+  body.m-panel-open .m-overlay {{ opacity: 1; pointer-events: auto; }}
+  body.m-panel-open .m-panel {{ transform: none; }}
+
+  .m-panel .mobile-card-footer {{ border-top: none; padding-top: 0; margin-top: 0; padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid #000; }}
+  .m-panel .passage-text + .passage-text {{ margin-top: 32px; }}
 
   @media (max-width: 1000px) {{
     .passage-text {{ font-size: 16px; line-height: 1.9; color: #444; font-weight: 500; }}
@@ -1286,18 +1337,13 @@ def main():
 
 <!-- ── MOBILE LAYOUT ─────────────────────────────────── -->
 <div class="mobile-layout">
-  <div class="mobile-card" id="mCard">
-    <div class="passage-text" id="mPassageText"></div>
-    <div class="mobile-card-footer">
-      <div class="mobile-book-title" id="mBookTitle"></div>
-      <div class="mobile-book-meta" id="mBookMeta"></div>
-    </div>
-  </div>
+  <div id="mFeed"></div>
+  <div id="mSentinel"></div>
 </div>
+<div class="m-overlay" id="mOverlay"></div>
+<div class="m-panel" id="mPanel"></div>
 <!-- 숨김 요소 (JS 호환성 유지) -->
 <textarea id="mInputArea" style="display:none"></textarea>
-<button id="mPrevBtn" style="display:none"></button>
-<button id="mNextBtn" style="display:none"></button>
 
 <script>
 const BOOKS = {data_json};
@@ -1327,9 +1373,6 @@ const pcRight     = document.getElementById('pcRight');
 const inputArea   = document.getElementById('inputArea');
 
 // Mobile elements
-const mPassageText = document.getElementById('mPassageText');
-const mBookTitle   = document.getElementById('mBookTitle');
-const mBookMeta    = document.getElementById('mBookMeta');
 const mInputArea   = document.getElementById('mInputArea');
 
 let bookLocked = false;
@@ -1534,46 +1577,14 @@ function applyPassage() {{
     pcBookMeta.textContent = [current.book.author, current.book.genre, current.book.publisher].filter(Boolean).join(' · ');
     render();
     inputArea.focus();
-  }} else {{
-    mPassageText.textContent = current.text;
-    mBookTitle.textContent = current.book.title;
-    mBookMeta.textContent = [current.book.author, current.book.genre, current.book.publisher].filter(Boolean).join(' · ');
   }}
-}}
-
-function mobileSlide(dir, callback) {{
-  if (isAnimating) return;
-  isAnimating = true;
-  const card = document.getElementById('mCard');
-  // 'up'/'down' = 같은 책 안에서 이동 (세로), 'next'/'prev' = 랜덤 이동 (가로)
-  const axis = (dir === 'up' || dir === 'down') ? 'Y' : 'X';
-  const fwd  = dir === 'next' || dir === 'down';
-  const outX = fwd ? '-110%' : '110%';
-  const inX  = fwd ? '110%'  : '-110%';
-  card.style.transition = 'transform 0.25s cubic-bezier(0.4,0,0.2,1), opacity 0.25s ease';
-  card.style.transform = `translate${{axis}}(${{outX}})`;
-  card.style.opacity = '0';
-  setTimeout(() => {{
-    card.style.transition = 'none';
-    card.style.transform = `translate${{axis}}(${{inX}})`;
-    card.style.opacity = '0';
-    callback();
-    requestAnimationFrame(() => {{
-      requestAnimationFrame(() => {{
-        card.style.transition = 'transform 0.3s cubic-bezier(0.25,0.46,0.45,0.94), opacity 0.3s ease';
-        card.style.transform = 'none';
-        card.style.opacity = '1';
-        setTimeout(() => {{ isAnimating = false; }}, 320);
-      }});
-    }});
-  }}, 270);
 }}
 
 let isAnimating = false;
 const pcTrack = document.getElementById('pcPassagesTrack');
 
 function pageSlide(dir, callback) {{
-  if (!isPc()) {{ mobileSlide(dir, callback); return; }}
+  if (!isPc()) {{ callback(); return; }}
   if (isAnimating) return;
   isAnimating = true;
 
@@ -1629,21 +1640,6 @@ function loadPrev() {{
   pageSlide('prev', () => {{
     historyIdx = targetIdx;
     current = passageHistory[historyIdx];
-    applyPassage();
-  }});
-}}
-
-// 모바일: 현재 문장이 나온 책의 앞/뒤 문장으로 이동 (끝에서는 반대쪽으로 순환)
-function loadSibling(delta) {{
-  const passages = current.book.passages;
-  if (passages.length < 2) return;
-  const idx = passages.indexOf(current.text);
-  const text = passages[(idx + delta + passages.length) % passages.length];
-  mobileSlide(delta > 0 ? 'down' : 'up', () => {{
-    passageHistory.length = historyIdx + 1;
-    current = {{ text, book: current.book }};
-    passageHistory.push(current);
-    historyIdx = passageHistory.length - 1;
     applyPassage();
   }});
 }}
@@ -1723,41 +1719,6 @@ window.addEventListener('focus', () => {{
   const sel = window.getSelection();
   if (isPc() && (!sel || sel.isCollapsed)) inputArea.focus();
 }});
-
-(function() {{
-  let touchStartX = 0;
-  let touchStartY = 0;
-
-  document.addEventListener('touchstart', (e) => {{
-    if (isPc()) return;
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-  }}, {{ passive: true }});
-
-  document.addEventListener('touchend', (e) => {{
-    if (isPc() || isAnimating) return;
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) return;
-    const x = e.changedTouches[0].clientX;
-    const y = e.changedTouches[0].clientY;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    if (x < w / 4) {{
-      loadPrev();
-    }} else if (x > w * 3 / 4) {{
-      loadNext();
-    }} else if (y < h / 4) {{
-      loadSibling(-1);
-    }} else if (y > h * 3 / 4) {{
-      loadSibling(1);
-    }}
-  }});
-}})();
-
-// ── Button listeners ──────────────────────────────────
-document.getElementById('mPrevBtn').addEventListener('click', loadPrev);
-document.getElementById('mNextBtn').addEventListener('click', loadNext);
 
 // ── Type page ─────────────────────────────────────────
 const typeInput = document.getElementById('typeInput');
@@ -1914,6 +1875,99 @@ pcSliderLS.addEventListener('input', () => {{ updateSliderBg(pcSliderLS); applyS
 updateSliderBg(pcSliderFS);
 updateSliderBg(pcSliderLH);
 updateSliderBg(pcSliderLS);
+
+// ── Mobile feed ───────────────────────────────────────
+// 무작위 문장이 블록으로 계속 쌓인다.
+const mFeed = document.getElementById('mFeed');
+let feedBag = [];
+
+function nextFeedItem() {{
+  // 한 바퀴 다 돌기 전에는 같은 문장이 다시 나오지 않도록 섞은 목록에서 꺼낸다
+  if (!feedBag.length) {{
+    feedBag = ALL.slice();
+    for (let i = feedBag.length - 1; i > 0; i--) {{
+      const j = Math.floor(Math.random() * (i + 1));
+      [feedBag[i], feedBag[j]] = [feedBag[j], feedBag[i]];
+    }}
+  }}
+  return feedBag.pop();
+}}
+
+function passageEl(text) {{
+  const el = document.createElement('div');
+  el.className = 'passage-text';
+  el.textContent = text;
+  return el;
+}}
+
+function bookInfoEl(book) {{
+  const el = document.createElement('div');
+  el.className = 'mobile-card-footer';
+  el.innerHTML = '<div class="mobile-book-title"></div><div class="mobile-book-meta"></div>';
+  el.children[0].textContent = book.title;
+  el.children[1].textContent = [book.author, book.genre, book.publisher].filter(Boolean).join(' · ');
+  return el;
+}}
+
+function appendFeed(n) {{
+  for (let k = 0; k < n; k++) {{
+    const item = nextFeedItem();
+    const el = document.createElement('div');
+    el.className = 'm-item';
+    el.appendChild(passageEl(item.text));
+    const footer = bookInfoEl(item.book);
+    footer.insertAdjacentHTML('beforeend', '<button class="m-open" aria-label="이 책의 발췌 전체 보기"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#000" stroke-width="1"><path d="M2 2L14 14M14 6V14H6"/></svg></button>');
+    el.appendChild(footer);
+    el._item = item;
+    mFeed.appendChild(el);
+  }}
+}}
+
+// ── 사이드 패널: 화살표 또는 블록을 오른쪽으로 스와이프하면 열리고,
+//    남은 오른쪽 공간을 누르거나 왼쪽으로 스와이프하면 닫힌다
+const mPanel = document.getElementById('mPanel');
+
+function openPanel({{ book, text }}) {{
+  mPanel.innerHTML = '';
+  mPanel.appendChild(bookInfoEl(book));
+  const els = book.passages.map(p => mPanel.appendChild(passageEl(p)));
+  // 피드에서 보던 발췌가 패널 맨 위에 오도록
+  mPanel.scrollTop = els[book.passages.indexOf(text)].offsetTop - 40;
+  document.body.classList.add('m-panel-open');
+}}
+
+function closePanel() {{
+  document.body.classList.remove('m-panel-open');
+}}
+
+function onSwipe(el, handler) {{
+  let x0 = 0, y0 = 0;
+  el.addEventListener('touchstart', (e) => {{
+    x0 = e.touches[0].clientX;
+    y0 = e.touches[0].clientY;
+  }}, {{ passive: true }});
+  el.addEventListener('touchend', (e) => {{
+    const dx = e.changedTouches[0].clientX - x0;
+    const dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) handler(dx > 0 ? 'right' : 'left', e);
+  }});
+}}
+
+mFeed.addEventListener('click', (e) => {{
+  if (e.target.closest('.m-open')) openPanel(e.target.closest('.m-item')._item);
+}});
+onSwipe(mFeed, (dir, e) => {{
+  const el = e.target.closest('.m-item');
+  if (dir === 'right' && el) openPanel(el._item);
+}});
+const mOverlay = document.getElementById('mOverlay');
+mOverlay.addEventListener('click', closePanel);
+[mPanel, mOverlay].forEach(el => onSwipe(el, (dir) => {{ if (dir === 'left') closePanel(); }}));
+
+appendFeed(10);
+new IntersectionObserver((entries) => {{
+  if (entries[0].isIntersecting) appendFeed(10);
+}}, {{ rootMargin: '1000px' }}).observe(document.getElementById('mSentinel'));
 
 // ── Init ──────────────────────────────────────────────
 current = pick();

@@ -604,8 +604,7 @@ def main():
 
   .m-item {{
     max-width: 480px;
-    margin: 0 auto 48px;
-    padding: 20px;
+    margin: 0 auto 96px;
     touch-action: pan-y;
   }}
 
@@ -669,13 +668,13 @@ def main():
   .m-panel .passage-text + .passage-text {{ margin-top: 32px; }}
 
   @media (max-width: 1000px) {{
-    .passage-text {{ font-size: 16px; line-height: 1.9; color: #444; font-weight: 500; }}
+    .passage-text {{ font-size: 18px; line-height: 1.8; color: #444; font-weight: 500; }}
     .type-page {{ display: none !important; }}
   }}
 
   .mobile-card-footer {{
     border-top: 1px solid #000;
-    padding-top: 28px;
+    padding-top: 35px;
     margin-top: 28px;
   }}
 

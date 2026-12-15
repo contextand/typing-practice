@@ -644,7 +644,7 @@ def main():
     top: 0;
     bottom: 0;
     left: 0;
-    width: 95%;
+    width: 85%;
     max-width: 480px;
     background: #fff;
     overflow-y: auto;
@@ -670,26 +670,26 @@ def main():
   .m-panel .passage-text + .passage-text {{ margin-top: 64px; }}
 
   @media (max-width: 1000px) {{
-    .passage-text {{ font-size: 18px; line-height: 1.8; color: #222; font-weight: 500; }}
+    .passage-text {{ font-family: 'Noto Sans KR', sans-serif; font-size: 17px; line-height: 1.8; color: #444444; font-weight: 900; }}
     .type-page {{ display: none !important; }}
   }}
 
   .mobile-card-footer {{
-    border-top: 1px solid #000;
-    padding-top: 35px;
     margin-top: 28px;
   }}
 
   .mobile-book-title {{
-    font-size: 18px;
-    font-weight: 500;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 12px;
+    font-weight: 900;
     margin-bottom: 6px;
-    color: #222;
+    color: #444444;
   }}
 
   .mobile-book-meta {{
+    font-family: 'Noto Sans KR', sans-serif;
     font-size: 12px;
-    color: #999;
+    color: #444444;
     line-height: 1.6;
   }}
 

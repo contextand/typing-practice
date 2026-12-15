@@ -644,7 +644,7 @@ def main():
     top: 0;
     bottom: 0;
     left: 0;
-    width: 85%;
+    width: 90%;
     max-width: 480px;
     background: #fff;
     overflow-y: auto;
@@ -671,7 +671,7 @@ def main():
   .m-panel .passage-text + .passage-text {{ margin-top: 64px; }}
 
   @media (max-width: 1000px) {{
-    .passage-text {{ font-family: 'Noto Sans KR', sans-serif; font-size: 17px; line-height: 1.8; color: #444444; font-weight: 700; text-align: justify; word-break: normal; }}
+    .passage-text {{ font-family: 'Noto Sans KR', sans-serif; font-size: 17px; line-height: 1.9; color: #444444; font-weight: 500; text-align: justify; word-break: normal; }}
     .type-page {{ display: none !important; }}
   }}
 

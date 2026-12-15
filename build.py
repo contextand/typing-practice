@@ -666,7 +666,14 @@ def main():
   body.m-panel-open .m-overlay {{ opacity: 1; pointer-events: auto; }}
   body.m-panel-open .m-panel {{ transform: none; }}
 
-  .m-panel .mobile-card-footer {{ margin-top: 0; margin-bottom: 48px; }}
+  /* 책 제목·정보는 패널 맨 위에 고정. 패널 위쪽 여백(40px)까지 흰 바탕으로 덮어 아래 글이 비치지 않게 한다 */
+  .m-panel .mobile-card-footer {{
+    position: sticky;
+    top: -40px;
+    margin: -40px 0 24px;
+    padding: 40px 0 24px;
+    background: #fff;
+  }}
   .m-panel .mobile-book-title {{ font-size: 17px; }}
   .m-panel .passage-text + .passage-text {{ margin-top: 64px; }}
 
@@ -1931,10 +1938,10 @@ const mPanel = document.getElementById('mPanel');
 
 function openPanel({{ book, text }}) {{
   mPanel.innerHTML = '';
-  mPanel.appendChild(bookInfoEl(book));
+  const header = mPanel.appendChild(bookInfoEl(book));
   const els = book.passages.map(p => mPanel.appendChild(passageEl(p)));
-  // 피드에서 보던 발췌가 패널 맨 위에 오도록
-  mPanel.scrollTop = els[book.passages.indexOf(text)].offsetTop - 40;
+  // 피드에서 보던 발췌가 고정된 책 정보 바로 아래 오도록
+  mPanel.scrollTop = els[book.passages.indexOf(text)].offsetTop - header.offsetHeight - 24;
   document.body.classList.add('m-panel-open');
 }}
 

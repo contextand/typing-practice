@@ -605,7 +605,7 @@ def main():
     perspective: 135vh;
     user-select: none;
     touch-action: none;
-    background: #edebe6;
+    background: #efefef;
   }}
 
   .m-item {{

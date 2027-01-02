@@ -599,18 +599,46 @@ def main():
 
   /* ── MOBILE LAYOUT ──────────────────────────────── */
   .mobile-layout {{
-    padding: 32px 20px;
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    perspective: 135vh;
     user-select: none;
-    background: #fff;
+    touch-action: none;
+    background: #edebe6;
   }}
 
+  /* 위쪽 여백은 아래 깔린 카드들의 윗단이 보이는 자리 */
   .m-item {{
+    position: absolute;
+    inset: 84px 16px 28px;
     max-width: 480px;
-    margin: 0 auto 96px;
-    touch-action: pan-y;
+    margin: 0 auto;
+    padding: 28px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 24px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.12);
+    transform-origin: 50% 0;
+    will-change: transform;
   }}
 
-  .m-item .mobile-card-footer {{ position: relative; padding-right: 40px; }}
+  /* 카드보다 긴 글은 카드 안에서 스크롤. 아래쪽을 흐리게 해 이어짐을 알린다 */
+  .m-item .passage-text {{
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    user-select: none;
+    padding-bottom: 32px;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
+  }}
+  .m-item .passage-text::-webkit-scrollbar {{ display: none; }}
+
+  .m-item .mobile-card-footer {{ position: relative; margin-top: 16px; padding-right: 40px; }}
 
   .m-open {{
     position: absolute;
@@ -1347,7 +1375,6 @@ def main():
 <!-- ── MOBILE LAYOUT ─────────────────────────────────── -->
 <div class="mobile-layout">
   <div id="mFeed"></div>
-  <div id="mSentinel"></div>
 </div>
 <div class="m-overlay" id="mOverlay"></div>
 <div class="m-panel" id="mPanel"></div>
@@ -1886,7 +1913,7 @@ updateSliderBg(pcSliderLH);
 updateSliderBg(pcSliderLS);
 
 // ── Mobile feed ───────────────────────────────────────
-// 무작위 문장이 블록으로 계속 쌓인다.
+// 무작위 문장이 카드로 한 장씩 쌓인다.
 const mFeed = document.getElementById('mFeed');
 let feedBag = [];
 
@@ -1918,21 +1945,129 @@ function bookInfoEl(book) {{
   return el;
 }}
 
-function appendFeed(n) {{
-  for (let k = 0; k < n; k++) {{
-    const item = nextFeedItem();
-    const el = document.createElement('div');
-    el.className = 'm-item';
-    el.appendChild(passageEl(item.text));
-    const footer = bookInfoEl(item.book);
-    footer.insertAdjacentHTML('beforeend', '<button class="m-open" aria-label="이 책의 발췌 전체 보기"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#000" stroke-width="1"><path d="M2 2L14 14M14 6V14H6"/></svg></button>');
-    el.appendChild(footer);
-    el._item = item;
-    mFeed.appendChild(el);
+const CARD_COLORS = ['#ffde59', '#ffa98f', '#8fd3ff', '#7ed957', '#ffb3d1', '#c9b6ff', '#7fe0c3', '#ffc285'];
+const colorOffset = Math.floor(Math.random() * CARD_COLORS.length);
+const MAX_DEPTH = 5;  // 맨 위 카드 아래로 보이는 장수
+const cards = [];
+
+function addCard() {{
+  const item = nextFeedItem();
+  const el = document.createElement('div');
+  el.className = 'm-item';
+  // '발췌의 발췌'만 흰 카드
+  el.style.background = item.book === quotesBook ? '#fff' : CARD_COLORS[(cards.length + colorOffset) % CARD_COLORS.length];
+  el.appendChild(passageEl(item.text));
+  const footer = bookInfoEl(item.book);
+  footer.insertAdjacentHTML('beforeend', '<button class="m-open" aria-label="이 책의 발췌 전체 보기"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#000" stroke-width="1"><path d="M2 2L14 14M14 6V14H6"/></svg></button>');
+  el.appendChild(footer);
+  el._item = item;
+  mFeed.appendChild(el);
+  cards.push(el);
+}}
+
+// stackPos: 맨 위 카드의 번호. 넘기는 중에는 소수가 된다 (2.4 = 3번 카드가 40% 내려옴)
+let stackPos = 0;
+let stackTarget = 0;
+let stackRaf = 0;
+
+function renderStack() {{
+  while (cards.length < stackTarget + 2) addCard();
+  for (let i = Math.max(0, Math.floor(stackPos) - MAX_DEPTH - 2); i < cards.length; i++) {{
+    const el = cards[i];
+    const x = i - stackPos;
+    el.style.visibility = x >= 1 || x <= -MAX_DEPTH - 1 ? 'hidden' : '';
+    if (x > 0) {{
+      // 화면 위에서 기울어진 채 내려와 쌓인다
+      el.style.opacity = 1;
+      el.style.transform = `translateY(${{x * -74}}%) rotateX(${{x * -40}}deg) rotateZ(${{x * (i % 2 ? 5 : -5)}}deg)`;
+    }} else {{
+      el.style.opacity = Math.min(1, MAX_DEPTH + 1 + x);
+      el.style.transform = `translateY(${{x * 12}}px) scale(${{1 + x * 0.04}})`;
+    }}
   }}
 }}
 
-// ── 사이드 패널: 화살표 또는 블록을 오른쪽으로 스와이프하면 열리고,
+function settleStack(target) {{
+  stackTarget = target;
+  cancelAnimationFrame(stackRaf);
+  let last = performance.now();
+  const step = (now) => {{
+    stackPos += (stackTarget - stackPos) * (1 - Math.exp(-Math.max(0, now - last) / 90));
+    last = now;
+    if (Math.abs(stackTarget - stackPos) < 0.001) stackPos = stackTarget;
+    renderStack();
+    if (stackPos !== stackTarget) stackRaf = requestAnimationFrame(step);
+  }};
+  stackRaf = requestAnimationFrame(step);
+}}
+
+// 카드 안의 글이 그 방향으로 더 스크롤될 수 있는지 (dir: 1 = 글 아래쪽, -1 = 글 위쪽)
+function canScrollText(target, dir) {{
+  const el = target.closest('.passage-text');
+  if (!el) return false;
+  return dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0;
+}}
+
+// 아래로 쓸어내리면 새 카드가 쌓이고, 위로 쓸어올리면 맨 위 카드가 걷힌다
+let drag = null;
+mFeed.addEventListener('touchstart', (e) => {{
+  if (e.touches.length > 1) return;
+  const t = e.touches[0];
+  drag = {{ x: t.clientX, y: t.clientY, mode: '', from: 0, lastY: t.clientY, lastT: e.timeStamp, v: 0 }};
+}}, {{ passive: true }});
+mFeed.addEventListener('touchmove', (e) => {{
+  if (!drag) return;
+  const t = e.touches[0];
+  const dx = t.clientX - drag.x;
+  const dy = t.clientY - drag.y;
+  if (!drag.mode) {{
+    if (!dx && !dy) return;
+    if (Math.abs(dx) > Math.abs(dy)) drag.mode = 'side';
+    else if (canScrollText(e.target, dy > 0 ? -1 : 1)) drag.mode = 'text';
+    else {{
+      drag.mode = 'card';
+      drag.from = stackPos;
+      cancelAnimationFrame(stackRaf);
+    }}
+  }}
+  if (drag.mode === 'text') return;
+  if (e.cancelable) e.preventDefault();
+  if (drag.mode !== 'card') return;
+  drag.v = (t.clientY - drag.lastY) / Math.max(1, e.timeStamp - drag.lastT);
+  drag.lastY = t.clientY;
+  drag.lastT = e.timeStamp;
+  const pos = drag.from + dy / (window.innerHeight * 0.6);
+  stackPos = Math.max(0, stackTarget - 1, Math.min(stackTarget + 1, pos));
+  renderStack();
+}}, {{ passive: false }});
+mFeed.addEventListener('touchend', (e) => {{
+  if (drag && drag.mode === 'card') {{
+    const moved = stackPos - stackTarget;
+    const v = e.timeStamp - drag.lastT < 80 ? drag.v : 0;
+    let dir = 0;
+    if (moved > 0 && v > -0.3 && (moved > 0.25 || v > 0.3)) dir = 1;
+    if (moved < 0 && v < 0.3 && (moved < -0.25 || v < -0.3)) dir = -1;
+    settleStack(stackTarget + dir);
+  }}
+  drag = null;
+}});
+mFeed.addEventListener('touchcancel', () => {{
+  if (drag && drag.mode === 'card') settleStack(stackTarget);
+  drag = null;
+}});
+
+// 좁은 PC 창에서는 휠로 넘긴다. 관성 스크롤 한 번에 한 장만 넘어가도록 휠이 멎을 때까지 기다린다
+let wheelTimer = 0;
+mFeed.addEventListener('wheel', (e) => {{
+  const dir = Math.sign(e.deltaY);
+  if (!dir || (!wheelTimer && canScrollText(e.target, dir))) return;
+  e.preventDefault();
+  if (!wheelTimer) settleStack(Math.max(0, stackTarget + dir));
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(() => {{ wheelTimer = 0; }}, 150);
+}}, {{ passive: false }});
+
+// ── 사이드 패널: 화살표 또는 카드를 오른쪽으로 스와이프하면 열리고,
 //    남은 오른쪽 공간을 누르거나 왼쪽으로 스와이프하면 닫힌다
 const mPanel = document.getElementById('mPanel');
 
@@ -1973,10 +2108,7 @@ const mOverlay = document.getElementById('mOverlay');
 mOverlay.addEventListener('click', closePanel);
 [mPanel, mOverlay].forEach(el => onSwipe(el, (dir) => {{ if (dir === 'left') closePanel(); }}));
 
-appendFeed(10);
-new IntersectionObserver((entries) => {{
-  if (entries[0].isIntersecting) appendFeed(10);
-}}, {{ rootMargin: '1000px' }}).observe(document.getElementById('mSentinel'));
+renderStack();
 
 // ── Init ──────────────────────────────────────────────
 current = pick();

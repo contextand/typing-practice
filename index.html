@@ -335,7 +335,7 @@
     background: inherit;
     overflow-y: auto;
     --side: max(24px, calc(50vw - 216px));
-    padding: 40px var(--side) 96px;
+    padding: 0 var(--side) 96px;
     touch-action: pan-y;
   }
 
@@ -366,12 +366,12 @@
   body.m-panel-open { overflow: hidden; }
   body.m-panel-open .m-panel { transform: none; visibility: visible; }
 
-  /* 책 제목·정보는 패널 맨 위에 고정. 패널 위쪽 여백(40px)까지 바탕색으로 덮어 아래 글이 비치지 않게 한다 */
+  /* 책 제목·정보는 패널 맨 위에 고정. 바탕색으로 덮어 아래 글이 비치지 않게 한다 */
   .m-panel .mobile-card-footer {
     position: sticky;
-    top: -40px;
-    margin: -40px calc(-1 * var(--side)) 24px;
-    padding: 40px var(--side) 24px;
+    top: 0;
+    margin: 0 calc(-1 * var(--side)) 24px;
+    padding: 16px var(--side);
     background: inherit;
   }
   /* 글이 제목 아래로 들어가 있을 때만 그림자를 드리워 위에 글이 더 있음을 알린다 */
@@ -1804,7 +1804,7 @@ onSwipe(mFeed, (dir, e) => {
 });
 document.getElementById('mClose').addEventListener('click', closePanel);
 mPanelBody.addEventListener('scroll', () => {
-  mPanelBody.classList.toggle('scrolled', mPanelBody.scrollTop > 40);
+  mPanelBody.classList.toggle('scrolled', mPanelBody.scrollTop > 24);
 }, { passive: true });
 onSwipe(mPanel, (dir) => { if (dir === 'left') closePanel(); });
 

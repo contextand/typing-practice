@@ -669,18 +669,19 @@ def main():
     inset: 0;
     background: inherit;
     overflow-y: auto;
-    padding: 40px max(24px, calc(50% - 216px)) 96px;
+    --side: max(24px, calc(50vw - 216px));
+    padding: 40px var(--side) 96px;
     touch-action: pan-y;
   }}
 
-  /* 카드의 화살표와 같은 자리. 글이 아래로 지나가도 보이도록 바탕색을 깐다 */
+  /* 글이 아래로 지나가도 보이도록 바탕색을 깔고 테두리를 두른다 */
   .m-close {{
     position: absolute;
-    right: 40px;
-    bottom: 40px;
-    width: 36px;
-    height: 36px;
-    border: none;
+    right: 16px;
+    bottom: 16px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #000;
     border-radius: 50%;
     background: inherit;
     display: flex;
@@ -703,10 +704,24 @@ def main():
   .m-panel .mobile-card-footer {{
     position: sticky;
     top: -40px;
-    margin: -40px 0 24px;
-    padding: 40px 0 24px;
+    margin: -40px calc(-1 * var(--side)) 24px;
+    padding: 40px var(--side) 24px;
     background: inherit;
   }}
+  /* 글이 제목 아래로 들어가 있을 때만 그림자를 드리워 위에 글이 더 있음을 알린다 */
+  .m-panel .mobile-card-footer::after {{
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 20px;
+    background: linear-gradient(rgba(0,0,0,0.16), rgba(0,0,0,0.05) 40%, transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }}
+  .m-panel-body.scrolled .mobile-card-footer::after {{ opacity: 1; }}
   .m-panel .mobile-book-title {{ font-size: 17px; }}
   .m-panel .passage-text + .passage-text {{ margin-top: 64px; }}
 
@@ -2122,6 +2137,9 @@ onSwipe(mFeed, (dir, e) => {{
   if (dir === 'right' && el) openPanel(el);
 }});
 document.getElementById('mClose').addEventListener('click', closePanel);
+mPanelBody.addEventListener('scroll', () => {{
+  mPanelBody.classList.toggle('scrolled', mPanelBody.scrollTop > 40);
+}}, {{ passive: true }});
 onSwipe(mPanel, (dir) => {{ if (dir === 'left') closePanel(); }});
 
 renderStack();

@@ -610,13 +610,12 @@ def main():
 
   .m-item {{
     position: absolute;
-    inset: 16px;
+    inset: 32px;
     max-width: 480px;
     margin: 0 auto;
     padding: 28px 24px 24px;
     display: flex;
     flex-direction: column;
-    border-radius: 24px;
     box-shadow: 0 0 0 1px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.12);
     will-change: transform;
   }}
@@ -1981,7 +1980,7 @@ function addCard() {{
   const item = nextFeedItem();
   const el = document.createElement('div');
   el.className = 'm-item';
-  el.style.top = 16 + stackTop(cards.length) + 'px';
+  el.style.top = 32 + stackTop(cards.length) + 'px';
   // '발췌의 발췌'만 흰 카드
   el.style.background = item.book === quotesBook ? '#fff' : CARD_COLORS[(cards.length + colorOffset) % CARD_COLORS.length];
   el.appendChild(passageEl(item.text));

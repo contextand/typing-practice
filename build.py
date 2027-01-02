@@ -674,16 +674,17 @@ def main():
     touch-action: pan-y;
   }}
 
-  /* 글이 아래로 지나가도 보이도록 바탕색을 깔고 테두리를 두른다 */
+  /* 글이 아래로 지나가도 보이도록 바탕색을 깔고 둘레에 그림자를 퍼뜨린다 */
   .m-close {{
     position: absolute;
     right: 16px;
     bottom: 16px;
     width: 44px;
     height: 44px;
-    border: 1px solid #000;
+    border: none;
     border-radius: 50%;
     background: inherit;
+    box-shadow: 0 0 18px rgba(0,0,0,0.22);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -726,7 +727,7 @@ def main():
   .m-panel .passage-text + .passage-text {{ margin-top: 64px; }}
 
   @media (max-width: 1000px) {{
-    .passage-text {{ font-family: 'Noto Sans KR', sans-serif; font-size: 17px; line-height: 1.9; color: #444444; font-weight: 400; letter-spacing: 0; text-align: justify; word-break: normal; }}
+    .passage-text {{ font-family: 'Noto Sans KR', sans-serif; font-size: 17px; line-height: 1.9; color: #000; font-weight: 400; letter-spacing: 0; text-align: justify; word-break: normal; }}
     .type-page {{ display: none !important; }}
   }}
 
@@ -739,13 +740,13 @@ def main():
     font-size: 12px;
     font-weight: 900;
     margin-bottom: 6px;
-    color: #444444;
+    color: #000;
   }}
 
   .mobile-book-meta {{
     font-family: 'Noto Sans KR', sans-serif;
     font-size: 12px;
-    color: #444444;
+    color: #000;
     line-height: 1.6;
   }}
 

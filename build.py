@@ -608,10 +608,9 @@ def main():
     background: #edebe6;
   }}
 
-  /* 위쪽 여백은 아래 깔린 카드들의 윗단이 보이는 자리 */
   .m-item {{
     position: absolute;
-    inset: 84px 16px 28px;
+    inset: 16px;
     max-width: 480px;
     margin: 0 auto;
     padding: 28px 24px 24px;
@@ -619,7 +618,6 @@ def main():
     flex-direction: column;
     border-radius: 24px;
     box-shadow: 0 0 0 1px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.12);
-    transform-origin: 50% 0;
     will-change: transform;
   }}
 
@@ -1948,12 +1946,17 @@ function bookInfoEl(book) {{
 const CARD_COLORS = ['#ffde59', '#ffa98f', '#8fd3ff', '#7ed957', '#ffb3d1', '#c9b6ff', '#7fe0c3', '#ffc285'];
 const colorOffset = Math.floor(Math.random() * CARD_COLORS.length);
 const MAX_DEPTH = 5;  // 맨 위 카드 아래로 보이는 장수
+const PEEK = 12;      // 깔린 카드의 윗단이 보이는 높이(px)
 const cards = [];
+
+// 쌓인 만큼만 맨 위 카드가 내려앉는다. 첫 카드는 여백 없이 시작
+const stackTop = (pos) => Math.min(pos, MAX_DEPTH) * PEEK;
 
 function addCard() {{
   const item = nextFeedItem();
   const el = document.createElement('div');
   el.className = 'm-item';
+  el.style.top = 16 + stackTop(cards.length) + 'px';
   // '발췌의 발췌'만 흰 카드
   el.style.background = item.book === quotesBook ? '#fff' : CARD_COLORS[(cards.length + colorOffset) % CARD_COLORS.length];
   el.appendChild(passageEl(item.text));
@@ -1965,7 +1968,7 @@ function addCard() {{
   cards.push(el);
 }}
 
-// stackPos: 맨 위 카드의 번호. 넘기는 중에는 소수가 된다 (2.4 = 3번 카드가 40% 내려옴)
+// stackPos: 맨 위 카드의 번호. 넘기는 중에는 소수가 된다 (2.4 = 3번 카드가 40% 올라옴)
 let stackPos = 0;
 let stackTarget = 0;
 let stackRaf = 0;
@@ -1977,12 +1980,14 @@ function renderStack() {{
     const x = i - stackPos;
     el.style.visibility = x >= 1 || x <= -MAX_DEPTH - 1 ? 'hidden' : '';
     if (x > 0) {{
-      // 화면 위에서 기울어진 채 내려와 쌓인다
+      // 화면 아래에서 기울어진 채 올라와 쌓인다
       el.style.opacity = 1;
-      el.style.transform = `translateY(${{x * -74}}%) rotateX(${{x * -40}}deg) rotateZ(${{x * (i % 2 ? 5 : -5)}}deg)`;
+      el.style.transformOrigin = '50% 100%';
+      el.style.transform = `translateY(${{x * 110}}%) rotateX(${{x * 40}}deg) rotateZ(${{x * (i % 2 ? 5 : -5)}}deg)`;
     }} else {{
       el.style.opacity = Math.min(1, MAX_DEPTH + 1 + x);
-      el.style.transform = `translateY(${{x * 12}}px) scale(${{1 + x * 0.04}})`;
+      el.style.transformOrigin = '50% 0';
+      el.style.transform = `translateY(${{stackTop(stackPos) - stackTop(i) + x * PEEK}}px) scale(${{1 + x * 0.04}})`;
     }}
   }}
 }}
@@ -2008,7 +2013,7 @@ function canScrollText(target, dir) {{
   return dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0;
 }}
 
-// 아래로 쓸어내리면 새 카드가 쌓이고, 위로 쓸어올리면 맨 위 카드가 걷힌다
+// 위로 쓸어올리면 새 카드가 쌓이고, 아래로 쓸어내리면 맨 위 카드가 걷힌다
 let drag = null;
 mFeed.addEventListener('touchstart', (e) => {{
   if (e.touches.length > 1) return;
@@ -2033,10 +2038,10 @@ mFeed.addEventListener('touchmove', (e) => {{
   if (drag.mode === 'text') return;
   if (e.cancelable) e.preventDefault();
   if (drag.mode !== 'card') return;
-  drag.v = (t.clientY - drag.lastY) / Math.max(1, e.timeStamp - drag.lastT);
+  drag.v = (drag.lastY - t.clientY) / Math.max(1, e.timeStamp - drag.lastT);
   drag.lastY = t.clientY;
   drag.lastT = e.timeStamp;
-  const pos = drag.from + dy / (window.innerHeight * 0.6);
+  const pos = drag.from - dy / (window.innerHeight * 0.6);
   stackPos = Math.max(0, stackTarget - 1, Math.min(stackTarget + 1, pos));
   renderStack();
 }}, {{ passive: false }});
